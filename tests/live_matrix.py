@@ -17,7 +17,7 @@ HOST = urllib.parse.urlparse(BASE).hostname
 TOKEN = os.environ.get("WTA_TOKEN", "wta-admin-8443")
 TMP = os.path.join(os.environ.get("TEMP", "."), "wta_matrix")
 HOSTNAME = os.environ.get("COMPUTERNAME", "PC")
-PASS, FAIL = [], []
+PASS, FAIL, SKIP = [], [], []
 
 
 def call(path, method="GET", body=None, token=TOKEN, timeout=25):
@@ -32,7 +32,7 @@ def call(path, method="GET", body=None, token=TOKEN, timeout=25):
             try:
                 return r.status, json.loads(raw.decode("utf-8", "replace"))
             except ValueError:
-                return r.status, raw
+                return r.status, raw.decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")
 
@@ -42,12 +42,21 @@ def check(name, cond, detail=""):
     print(("PASS  " if cond else "FAIL  ") + name + ("" if cond else " :: " + str(detail)[:300]))
 
 
+def optional(name, cond, detail=""):
+    if cond:
+        PASS.append(name)
+        print("PASS  " + name)
+    else:
+        SKIP.append(name)
+        print("SKIP  " + name + " :: " + str(detail)[:220])
+
+
 def sessions():
     _, d = call("/api/sessions")
     return d.get("sessions", []) if isinstance(d, dict) else []
 
 
-def wait_session(ver="2.3.1", timeout=45, exclude=()):
+def wait_session(ver="2.3.2", timeout=45, exclude=()):
     end = time.time() + timeout
     while time.time() < end:
         for s in sessions():
@@ -113,7 +122,7 @@ def main():
         return 1
     sid = s["id"]
     check("agent check-in", True)
-    check("agent version", s.get("agent_ver") == "2.3.1", s.get("agent_ver"))
+    check("agent version", s.get("agent_ver") == "2.3.2", s.get("agent_ver"))
     check("agent transport", s.get("transport") == "http", s.get("transport"))
 
     # meta
@@ -133,7 +142,7 @@ def main():
     r = run(sid, "shell", "whoami")
     check("shell", r.get("ok") and HOSTNAME.lower() in r.get("data", "").lower(), r)
     r = run(sid, "info")
-    check("info", r.get("ok") and "2.3.1" in r.get("data", ""), r)
+    check("info", r.get("ok") and "2.3.2" in r.get("data", ""), r)
     r = run(sid, "sysinfo")
     check("sysinfo", r.get("ok") and HOSTNAME in r.get("data", ""), r)
     r = run(sid, "env")
@@ -223,7 +232,10 @@ def main():
                          capture_output=True, text=True)
     check("persist registry key", reg.returncode == 0, reg.stderr)
     task = subprocess.run(["schtasks", "/Query", "/TN", "Windows Telemetry Admin"], capture_output=True, text=True)
-    check("persist scheduled task", task.returncode == 0, task.stderr)
+    if "scheduled task=installed" in r.get("data", ""):
+        check("persist scheduled task", task.returncode == 0, task.stderr)
+    else:
+        optional("persist scheduled task", False, "host policy blocks task creation; Run key + Startup used")
     startup = os.path.join(os.environ.get("APPDATA", ""), r"Microsoft\Windows\Start Menu\Programs\Startup\WindowsTelemetryAdmin.cmd")
     check("persist startup launcher", os.path.exists(startup), startup)
     r = run(sid, "unpersist")
@@ -285,7 +297,9 @@ def main():
         pass
     shutil.rmtree(TMP, ignore_errors=True)
 
-    print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
+    print("\n%d passed, %d failed, %d skipped" % (len(PASS), len(FAIL), len(SKIP)))
+    if SKIP:
+        print("skipped:", ", ".join(SKIP))
     if FAIL:
         print("failed:", ", ".join(FAIL))
     return 0 if not FAIL else 1

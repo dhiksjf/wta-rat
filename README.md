@@ -135,6 +135,19 @@ persistence, deletes the agent file, and closes the session.
 The Windows agent was checked with the local PowerShell parser (0 errors) and the
 local AV read test; no claim is made about any external scanner result.
 
+### Troubleshooting
+
+* **HTTP agent uses port 443.** The builder rewrites the port to `443` when
+  `transport=http`; the CDN edge only serves TLS on `8443`, so a plain-HTTP poll to
+  `:8443` never lands. Use the generated value as-is.
+* **Agent log.** `%TEMP%\wta_agent.log` records the transport, sandbox gate result,
+  hello success and any poll error — first place to look if a session does not appear.
+* **HTTP liveness.** Poll-based sessions are reported offline after 45 seconds without
+  a poll, so dead agents do not linger as online.
+* **First-run delay.** A host with less than 7 minutes of uptime or under 1.5 GB RAM
+  waits 30 seconds before its first check-in; analysis tools present trigger a longer
+  stall.
+
 ## REST API
 
 All endpoints accept `?token=<PANEL_TOKEN>` or `Authorization: Bearer <token>`.

@@ -426,6 +426,9 @@ $('#tokenSave').addEventListener('click', () => {
 $('#tokenClear').addEventListener('click', () => { localStorage.removeItem('wta_token'); location.reload(); });
 
 /* ---------- misc ---------- */
+$('#impTransport').addEventListener('change', () => {
+  $('#impPort').value = $('#impTransport').value === 'http' ? '443' : '8443';
+});
 $('#refreshBtn').addEventListener('click', refreshSessions);
 $('#sessionSearch').addEventListener('input', renderSessions);
 $$('.chip[data-filter]').forEach((c) => c.addEventListener('click', () => {

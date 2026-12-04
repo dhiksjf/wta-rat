@@ -1,0 +1,20 @@
+name: wta-rat
+services:
+  - name: c2
+    type: web
+    git:
+      repository: github.com/dhiksjf/wta-rat
+      branch: main
+    build:
+      builder: docker
+      dockerfile: Dockerfile
+    env:
+      - key: PANEL_TOKEN
+        value: wta-admin-8443
+      - key: C2_PORT
+        value: "8443"
+    ports:
+      - port: 8080
+        protocol: http
+      - port: 8443
+        protocol: tcp

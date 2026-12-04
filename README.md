@@ -139,7 +139,7 @@ python3 deploy/push_github.py
 ### Koyeb
 
 `koyeb.yaml` declares a single service built from the Dockerfile, publishing HTTP
-`8080` and TCP `8443`. Deploy with the API via `deploy/deploy_koyeb.ps1`, or from the
+`8080` and TCP `8443`. Deploy with the API via `deploy/deploy_koyeb.py`, or from the
 Koyeb dashboard by pointing a new service at the GitHub repo and setting
 `PANEL_TOKEN`.
 

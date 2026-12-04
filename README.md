@@ -61,23 +61,26 @@ Environment variables:
 
 ## Panel
 
-* **Sessions / Victims** — live table with status, hostname, user, OS/arch, IP, privilege,
-  last-seen and queued-command count. Search, online/offline filters, stats, and a
-  detail pane with quick actions. Updates over SSE, no polling.
-* **Terminal** — interactive shell with command history, quick-command hints and
-  live output from the selected victim.
-* **File Manager** — remote listing, download (base64 → browser download) and upload
-  (browser file → base64 → victim path).
-* **Screenshot** — captures the victim's primary screen as PNG and offers a download.
-* **Keylogger** — start / stop / dump keystroke log (Windows `GetAsyncKeyState`,
-  POSIX `evdev` char devices).
-* **Processes** — process listing and PID kill.
-* **Persistence** — install/remove HKCU Run + scheduled task (Windows) or cron +
-  systemd user unit (POSIX).
+The panel is a dense operator console, not a dashboard: flat surfaces, hairline
+rules, one acid accent, monospaced data, a command palette (`Ctrl K`), and a
+persistent inspector.
+
+* **Victims** — sortable live table with status, host, user, platform, address,
+  rights, agent version and last-seen. Search, online/offline/tagged filters, inline
+  metrics, and an inspector with editable **tags** and a free-text **note**.
+* **Terminal** — shell channel with history, `Ctrl C`, and the full agent command set.
+* **Files** — directory table with navigation, per-file actions, download, upload,
+  mkdir, move, copy, SHA-256 and delete. Clipboard read/write lives here too.
+* **Screen** — primary or all-display capture as PNG.
+* **Keystrokes** — start / stop / dump the keylog.
+* **Processes** — list and kill by PID.
+* **Persistence** — install/remove HKCU Run + scheduled task + Startup launcher;
+  agent update from URL; self-destruct.
+* **Tools** — services, scheduled tasks, local users, TCP connections, environment
+  variables and recursive file search.
 * **Broadcast** — dispatch one command to every online victim.
-* **Implant Builder** — bakes host/port/interval/jitter into the PS1 template and
-  returns a ready-to-download agent.
-* **Settings** — server health, rotate the panel token.
+* **Builder** — host/port/interval/jitter, transport, packaging, ready-to-run URL.
+* **Settings** — health and token rotation.
 
 ## Command channel
 
@@ -113,9 +116,11 @@ Both transports carry the same newline-delimited JSON command channel:
   and the agent negotiates TLS 1.2. This is what makes the deployed agent reachable
   through Cloudflare's HTTPS edge.
 
-Supported `type`: `shell`, `sysinfo`, `info`, `list`, `download`, `upload`,
-`screenshot`, `keylog`, `clipboard`, `ps`, `kill`, `persist`, `unpersist`,
-`selfdestruct`, `sleep`, `jitter`, `ping`, `exit`.
+Supported `type`: `shell`, `cd`, `pwd`, `env`, `info`, `sysinfo`, `list`, `find`,
+`download`, `upload`, `mkdir`, `rm`, `mv`, `cp`, `hash`, `zip`, `unzip`, `fetch`,
+`screenshot`, `keylog`, `clipboard`, `ps`, `kill`, `services`, `tasks`, `users`,
+`netstat`, `persist`, `unpersist`, `update`, `selfdestruct`, `sleep`, `jitter`,
+`ping`, `exit`.
 
 `list` returns a JSON array of `{name, isDir, size, modified}` entries. `clipboard`
 takes `get`, `clear`, or a base64-encoded string to set. `selfdestruct` removes
@@ -156,6 +161,9 @@ All endpoints accept `?token=<PANEL_TOKEN>` or `Authorization: Bearer <token>`.
 | --- | --- | --- |
 | GET | `/api/health` | version, uptime, session counts (no auth) |
 | GET | `/api/sessions` | session summaries |
+| GET | `/api/stats` | online/offline totals, command count, uptime |
+| POST | `/api/session/<id>/meta` | `{"tags":[…],"note":"…"}` |
+| GET | `/api/session/<id>/history?limit=&offset=` | paginated command history |
 | GET | `/api/session/<id>` | full info + command history |
 | POST | `/api/session/<id>/command` | `{"type":"shell","arg":"…"}` → command id |
 | GET | `/api/session/<id>/result/<cmd>` | result lookup |

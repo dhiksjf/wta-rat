@@ -148,11 +148,20 @@ def main():
     st, txt = http("/api/implant?host=1.2.3.4&port=443&transport=http")
     check("http transport baked into implant", st == 200 and 'Transport = "Http"' in txt)
 
+    st, stats = http("/api/stats")
+    check("stats endpoint", st == 200 and stats.get("total", 0) >= 2 and "version" in stats)
+
+    st, meta = http("/api/session/wta-smoke-1/meta", "POST", {"tags": ["lab", "win11"], "note": "smoke"})
+    check("session meta saved", st == 200 and meta.get("tags") == ["lab", "win11"] and meta.get("note") == "smoke")
+
+    st, hist = http("/api/session/wta-smoke-1/history?limit=5")
+    check("history pagination", st == 200 and isinstance(hist.get("history"), list) and hist.get("total", 0) > 0)
+
     st, page = http("/")
-    check("panel html served", st == 200 and "Sessions / Victims" in page)
+    check("panel html served", st == 200 and "Field Console" in page and "Victims" in page)
 
     st, page = http("/app.js")
-    check("panel js served", st == 200 and "function sendCommand" in page)
+    check("panel js served", st == 200 and "builderUrl" in page and "renderVictims" in page)
 
     st, _ = http("/api/sessions", token="wrong")
     check("auth enforced", st == 401, st)

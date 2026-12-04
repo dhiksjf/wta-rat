@@ -216,6 +216,20 @@ tbody tr.sel{background:#181a1f;box-shadow:inset 2px 0 0 var(--accent)}
 #sbStream{display:flex;align-items:center;gap:6px}
 #sbStream.live{color:var(--ok)}
 
+/* loading */
+.spinner{display:inline-block;width:11px;height:11px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn.loading{pointer-events:none}
+.btn.loading .ic{display:none}
+.btn.loading:before{content:"";width:11px;height:11px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+.loading-block{display:flex;align-items:center;gap:8px;color:var(--dim);font:12px var(--mono);padding:10px}
+.progress{height:2px;flex:none;background:transparent;overflow:hidden;position:relative}
+.progress.on:after{content:"";position:absolute;top:0;bottom:0;width:28%;background:var(--accent);animation:sweep 1.15s ease-in-out infinite}
+@keyframes sweep{0%{left:-30%}100%{left:105%}}
+.screen-panel{position:relative}
+.screen-load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:rgba(10,11,13,.74);color:var(--dim);font:12px var(--mono)}
+.pending-line{color:var(--dim)}
+
 @media(max-width:1100px){
   .split{grid-template-columns:1fr}
   .inspector{position:static}

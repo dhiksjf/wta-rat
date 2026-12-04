@@ -30,7 +30,7 @@
 
 <div id="gate" class="gate">
   <div class="gate-box">
-    <div class="gate-mark">WTA<span>2.4</span></div>
+    <div class="gate-mark">WTA<span>2.5</span></div>
     <h1>Operator access</h1>
     <p class="dim">Enter the panel token to open the field console.</p>
     <form id="gateForm">
@@ -44,7 +44,7 @@
 
 <div id="console" class="console hidden">
   <aside class="rail">
-    <div class="brand"><b>WTA</b><span class="ver">2.4</span></div>
+    <div class="brand"><b>WTA</b><span class="ver">2.5</span></div>
     <div class="micro rail-label">OPERATIONS</div>
     <nav id="nav">
       <button class="nav on" data-view="sessions"><svg class="ic"><use href="#i-cpu"/></svg><span>Victims</span><b id="navCount">0</b></button>
@@ -77,6 +77,8 @@
         <button id="lockBtn" class="icon-btn" title="Lock console"><svg class="ic"><use href="#i-power"/></svg></button>
       </div>
     </header>
+
+    <div id="progress" class="progress"></div>
 
     <div class="views">
 
@@ -350,7 +352,7 @@
     </div>
 
     <footer class="statusbar">
-      <div class="sb-left"><span class="mono" id="sbVersion">wta/2.4.0</span><span class="sb-sep"></span><span id="sbSessions">0 sessions</span><span class="sb-sep"></span><span id="sbCommands">0 commands</span></div>
+      <div class="sb-left"><span class="mono" id="sbVersion">wta/2.5.0</span><span class="sb-sep"></span><span id="sbSessions">0 sessions</span><span class="sb-sep"></span><span id="sbCommands">0 commands</span><span class="sb-sep"></span><span id="sbPending" class="mono"></span></div>
       <div class="sb-right"><span id="sbStream"><span class="dot"></span> stream idle</span><span class="sb-sep"></span><span id="sbLatency" class="mono">—</span><span class="sb-sep"></span><span class="mono">token ••••</span></div>
     </footer>
   </div>

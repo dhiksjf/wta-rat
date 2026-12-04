@@ -29,6 +29,7 @@ info = {
 while True:
     try:
         s = socket.create_connection((host, port), timeout=5)
+        s.settimeout(None)
         f = s.makefile("rwb")
         f.write((json.dumps({"channel": "hello", "id": sid, "info": info}) + "\n").encode())
         f.flush()
@@ -51,6 +52,7 @@ while True:
                 "clipboard": "clipboard text",
                 "selfdestruct": "self-destruct requested",
             }
+            time.sleep(1.0)
             data = outputs.get(kind, "demo result for " + kind + " " + arg)
             out = {"channel": "result", "id": cmd["id"], "ok": True, "data": data, "binary": kind == "screenshot", "filename": "screenshot.png"}
             f.write((json.dumps(out) + "\n").encode())

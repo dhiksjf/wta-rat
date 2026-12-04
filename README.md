@@ -140,6 +140,19 @@ persistence, deletes the agent file, and closes the session.
 The Windows agent was checked with the local PowerShell parser (0 errors) and the
 local AV read test; no claim is made about any external scanner result.
 
+### Reliability
+
+* The HTTP agent runs a 10-second heartbeat job, so long-running commands do not make
+  the session look offline or drop it from liveness.
+* Results that fail to post are kept in an outbox and retried on the next poll.
+* TCP listeners use per-connection generations: a stale sender thread can no longer
+  consume a command after a reconnect, and failed writes requeue the command.
+* The panel shows an explicit pending state (button spinner, inline loader, status-bar
+  `n in flight`, top progress sweep) and clears it on result or after a 90-second
+  client-side timeout.
+* `tests/live_matrix.py` starts a real agent from the builder and exercises every
+  command and panel endpoint with assertions.
+
 ### Troubleshooting
 
 * **HTTP agent uses port 443.** The builder rewrites the port to `443` when

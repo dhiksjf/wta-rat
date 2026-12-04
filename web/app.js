@@ -401,6 +401,7 @@ function implantUrl() {
   p.searchParams.set('port', $('#impPort').value.trim() || '8443');
   p.searchParams.set('interval', $('#impInterval').value.trim() || '5');
   p.searchParams.set('jitter', $('#impJitter').value.trim() || '2');
+  p.searchParams.set('transport', $('#impTransport').value);
   p.searchParams.set('pack', $('#impPack').checked ? '1' : '0');
   p.searchParams.set('token', TOKEN);
   return p.toString();

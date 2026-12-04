@@ -102,6 +102,17 @@ Implant → C2:
 Binary results (`download`, `screenshot`) carry base64 in `data`, `binary:true` and a
 `filename`. Uploads use `arg = "<destination><0x1F><base64>"`.
 
+### Transport
+
+Both transports carry the same newline-delimited JSON command channel:
+
+* `Tcp` — raw TCP to `C2_PORT`. Use for a direct listener or local testing.
+* `Http` — long-poll via `POST /c2/hello`, `GET /c2/poll` (20 s hold) and
+  `POST /c2/result` on the panel port. Use this on Koyeb or behind any CDN: set the
+  host to the app domain and port to `443`; the builder bakes `Transport = "Http"`
+  and the agent negotiates TLS 1.2. This is what makes the deployed agent reachable
+  through Cloudflare's HTTPS edge.
+
 Supported `type`: `shell`, `sysinfo`, `info`, `list`, `download`, `upload`,
 `screenshot`, `keylog`, `clipboard`, `ps`, `kill`, `persist`, `unpersist`,
 `selfdestruct`, `sleep`, `jitter`, `ping`, `exit`.

@@ -47,6 +47,9 @@ while True:
                 "ping": "pong",
                 "ps": "  PID ProcessName      CPU WorkingSet\n4412 demo-agent      0.12 20480\n    1 System         0.01  4096",
                 "screenshot": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==",
+                "list": '[{"name":"notes.txt","isDir":false,"size":42,"modified":"2026-12-04T12:00:00"}]',
+                "clipboard": "clipboard text",
+                "selfdestruct": "self-destruct requested",
             }
             data = outputs.get(kind, "demo result for " + kind + " " + arg)
             out = {"channel": "result", "id": cmd["id"], "ok": True, "data": data, "binary": kind == "screenshot", "filename": "screenshot.png"}

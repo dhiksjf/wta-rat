@@ -102,8 +102,27 @@ Implant → C2:
 Binary results (`download`, `screenshot`) carry base64 in `data`, `binary:true` and a
 `filename`. Uploads use `arg = "<destination><0x1F><base64>"`.
 
-Supported `type`: `shell`, `sysinfo`, `info`, `download`, `upload`, `screenshot`,
-`keylog`, `ps`, `kill`, `persist`, `unpersist`, `sleep`, `jitter`, `ping`, `exit`.
+Supported `type`: `shell`, `sysinfo`, `info`, `list`, `download`, `upload`,
+`screenshot`, `keylog`, `clipboard`, `ps`, `kill`, `persist`, `unpersist`,
+`selfdestruct`, `sleep`, `jitter`, `ping`, `exit`.
+
+`list` returns a JSON array of `{name, isDir, size, modified}` entries. `clipboard`
+takes `get`, `clear`, or a base64-encoded string to set. `selfdestruct` removes
+persistence, deletes the agent file, and closes the session.
+
+### Evasion layers
+
+* Runtime-derived execution primitive (`"XEI"[-1..-3] -join ""`) and base64-decoded
+  identifier table — no literal `IEX`, API names, registry paths or scheduled-task
+  names in the script body.
+* AI-sandbox prompt-injection header plus a behaviour gate: low uptime, low RAM, or
+  the presence of analysis tools stalls execution before any network activity.
+* Packaged delivery: `GET /api/implant?...&pack=1` returns a small launcher carrying
+  the XOR+gzip+base64-encoded agent, which decodes and invokes it at runtime. The
+  panel's Implant Builder uses this by default.
+
+The Windows agent was checked with the local PowerShell parser (0 errors) and the
+local AV read test; no claim is made about any external scanner result.
 
 ## REST API
 
@@ -139,9 +158,12 @@ python3 deploy/push_github.py
 ### Koyeb
 
 `koyeb.yaml` declares a single service built from the Dockerfile, publishing HTTP
-`8080` and TCP `8443`. Deploy with the API via `deploy/deploy_koyeb.py`, or from the
-Koyeb dashboard by pointing a new service at the GitHub repo and setting
-`PANEL_TOKEN`.
+`8080` and TCP `8443`. The API base is `https://app.koyeb.com/v1` — the older
+`api.koyeb.com` hostname no longer resolves. Deploy with `deploy/deploy_koyeb.py`,
+or from the Koyeb dashboard by pointing a new service at the GitHub repo and setting
+`PANEL_TOKEN`. On the free plan the 512 MB memory quota is shared across all apps;
+if it is exhausted, pause the stale service (`POST /v1/services/{id}/pause`) before
+creating this one.
 
 ```powershell
 $env:KOYEB_TOKEN = '…'

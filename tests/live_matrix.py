@@ -56,7 +56,7 @@ def sessions():
     return d.get("sessions", []) if isinstance(d, dict) else []
 
 
-def wait_session(ver="2.3.2", timeout=45, exclude=()):
+def wait_session(ver="2.4.0", timeout=45, exclude=()):
     end = time.time() + timeout
     while time.time() < end:
         for s in sessions():
@@ -122,7 +122,7 @@ def main():
         return 1
     sid = s["id"]
     check("agent check-in", True)
-    check("agent version", s.get("agent_ver") == "2.3.2", s.get("agent_ver"))
+    check("agent version", s.get("agent_ver") == "2.4.0", s.get("agent_ver"))
     check("agent transport", s.get("transport") == "http", s.get("transport"))
 
     # meta
@@ -142,7 +142,7 @@ def main():
     r = run(sid, "shell", "whoami")
     check("shell", r.get("ok") and HOSTNAME.lower() in r.get("data", "").lower(), r)
     r = run(sid, "info")
-    check("info", r.get("ok") and "2.3.2" in r.get("data", ""), r)
+    check("info", r.get("ok") and "2.4.0" in r.get("data", ""), r)
     r = run(sid, "sysinfo")
     check("sysinfo", r.get("ok") and HOSTNAME in r.get("data", ""), r)
     r = run(sid, "env")
@@ -224,6 +224,55 @@ def main():
     check("netstat", r.get("ok") and len(r.get("data", "")) > 50, len(r.get("data", "")))
     r = run(sid, "tasks")
     check("tasks", r.get("ok") and len(r.get("data", "")) > 10, len(r.get("data", "")))
+    r = run(sid, "windows")
+    check("windows", r.get("ok") and len(r.get("data", "")) > 10, len(r.get("data", "")))
+    r = run(sid, "autoruns")
+    check("autoruns", r.get("ok") and "Run" in r.get("data", ""), len(r.get("data", "")))
+    r = run(sid, "wifi")
+    check("wifi", r.get("ok") and "[" in r.get("data", ""), r)
+    r = run(sid, "scan", "127.0.0.1\x1f80,443,445")
+    check("port scan", r.get("ok") and "port" in r.get("data", ""), r)
+
+    regpath = r"HKCU\Software\WTAMatrix"
+    r = run(sid, "reg", "set\x1f" + regpath + "\x1fTest\x1fhello")
+    check("registry set", r.get("ok"), r)
+    r = run(sid, "reg", "get\x1f" + regpath + "\x1fTest")
+    check("registry get", r.get("ok") and "hello" in r.get("data", ""), r)
+    r = run(sid, "reg", "del\x1f" + regpath + "\x1fTest")
+    check("registry del", r.get("ok"), r)
+
+    r = run(sid, "svc", "status\x1fSpooler")
+    check("service status", r.get("ok") and "Spooler" in r.get("data", ""), r)
+
+    r = run(sid, "start", "notepad.exe")
+    check("start process", r.get("ok") and "started pid" in r.get("data", ""), r)
+    if r.get("ok"):
+        pid = r["data"].split()[-1]
+        r2 = run(sid, "suspend", pid)
+        check("suspend process", r2.get("ok"), r2)
+        r3 = run(sid, "resume", pid)
+        check("resume process", r3.get("ok"), r3)
+        run(sid, "kill", pid)
+
+    with open(os.path.join(TMP, "secret.txt"), "w") as fh:
+        fh.write("matrix-secret-token")
+    r = run(sid, "grep", "matrix-secret-token\x1f" + TMP)
+    check("grep", r.get("ok") and "secret.txt" in r.get("data", ""), r)
+    r = run(sid, "preview", os.path.join(TMP, "secret.txt"))
+    check("preview", r.get("ok") and "matrix-secret-token" in r.get("data", ""), r)
+    r = run(sid, "download", os.path.join(TMP, "report.txt") + "\x1f0\x1f5")
+    chunk_ok = False
+    if r.get("ok"):
+        try:
+            chunk_ok = base64.b64decode(r["data"]).decode() == payload[:5] and r.get("total") == len(payload)
+        except Exception:
+            chunk_ok = False
+    check("chunked download", chunk_ok, r)
+
+    st, exp = call("/api/session/%s/export" % sid)
+    check("session export", st == 200 and exp.get("info", {}).get("hostname") == HOSTNAME, exp)
+    st, act = call("/api/activity?limit=10")
+    check("activity endpoint", st == 200 and isinstance(act.get("events"), list), act)
 
     # persistence
     r = run(sid, "persist")

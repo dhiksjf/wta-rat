@@ -188,6 +188,13 @@ tbody tr.sel{background:#181a1f;box-shadow:inset 2px 0 0 var(--accent)}
 
 /* builder */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stack{display:flex;flex-direction:column}
+.stack .select,.stack input,.stack .btn{width:100%}
+.dl-progress{margin-top:10px}
+.dl-bar{height:4px;background:var(--panel-3);overflow:hidden}
+.dl-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.dl-progress .micro{display:block;margin-top:5px;color:var(--dim)}
 .grid2 label{display:block;margin-bottom:5px}
 .builder-split .panel{min-height:420px}
 

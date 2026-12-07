@@ -30,7 +30,7 @@
 
 <div id="gate" class="gate">
   <div class="gate-box">
-    <div class="gate-mark">WTA<span>2.5</span></div>
+    <div class="gate-mark">WTA<span>2.6</span></div>
     <h1>Operator access</h1>
     <p class="dim">Enter the panel token to open the field console.</p>
     <form id="gateForm">
@@ -44,7 +44,7 @@
 
 <div id="console" class="console hidden">
   <aside class="rail">
-    <div class="brand"><b>WTA</b><span class="ver">2.5</span></div>
+    <div class="brand"><b>WTA</b><span class="ver">2.6</span></div>
     <div class="micro rail-label">OPERATIONS</div>
     <nav id="nav">
       <button class="nav on" data-view="sessions"><svg class="ic"><use href="#i-cpu"/></svg><span>Victims</span><b id="navCount">0</b></button>
@@ -56,6 +56,7 @@
       <button class="nav" data-view="persist"><svg class="ic"><use href="#i-shield"/></svg><span>Persistence</span></button>
       <button class="nav" data-view="tools"><svg class="ic"><use href="#i-tools"/></svg><span>Tools</span></button>
       <button class="nav" data-view="broadcast"><svg class="ic"><use href="#i-broadcast"/></svg><span>Broadcast</span></button>
+      <button class="nav" data-view="activity"><svg class="ic"><use href="#i-shield"/></svg><span>Activity</span></button>
     </nav>
     <div class="micro rail-label">SYSTEM</div>
     <nav>
@@ -157,6 +158,7 @@
                 <button class="btn" data-act="keys">Keys</button>
                 <button class="btn" data-act="processes">Processes</button>
                 <button class="btn" data-act="persist">Persistence</button>
+                <button class="btn" data-act="export">Export JSON</button>
                 <button class="btn danger" data-act="remove">Remove</button>
               </div>
             </div>
@@ -214,6 +216,7 @@
                 <button class="btn sm" id="opHash">SHA-256</button>
                 <button class="btn sm danger" id="opDelete">Delete</button>
               </div>
+              <div id="dlProgress" class="dl-progress hidden"><div class="dl-bar"><i id="dlBar"></i></div><span id="dlText" class="micro"></span></div>
               <div class="micro mt16">UPLOAD</div>
               <input id="uploadFile" type="file" class="mt8">
               <input id="uploadDest" class="mono mt8" placeholder="destination path">
@@ -232,7 +235,7 @@
       <section class="view" id="view-screen">
         <div class="view-head">
           <div><h1>Screen</h1><p class="sub" id="screenSub">No victim selected.</p></div>
-          <div class="head-right"><select id="screenMode" class="select"><option value="all">All displays</option><option value="primary">Primary</option></select><button class="btn accent" id="screenCapture">Capture</button></div>
+          <div class="head-right"><select id="screenMode" class="select"><option value="all">All displays</option><option value="primary">Primary</option></select><button class="btn" id="screenLive">Live</button><button class="btn accent" id="screenCapture">Capture</button></div>
         </div>
         <div class="panel screen-panel"><div id="screenEmpty" class="empty"><p>No capture yet.</p></div><img id="screenImg" class="hidden" alt="victim screen"></div>
       </section>
@@ -284,7 +287,43 @@
           <button class="tool" data-tool="users">Local users<span>accounts + logon</span></button>
           <button class="tool" data-tool="netstat">Connections<span>TCP table</span></button>
           <button class="tool" data-tool="env">Environment<span>process variables</span></button>
+          <button class="tool" data-tool="windows">Windows<span>visible windows + pid</span></button>
+          <button class="tool" data-tool="autoruns">Autoruns<span>run keys, startup, services</span></button>
+          <button class="tool" data-tool="wifi">Wi-Fi profiles<span>names + keys</span></button>
           <form class="tool-form" id="findForm"><input id="findPattern" class="mono" placeholder="*.txt"><button class="tool" type="submit">Find<span>recursive match</span></button></form>
+        </div>
+        <div class="grid3 mt16">
+          <div class="panel pad stack">
+            <div class="micro">REGISTRY</div>
+            <select id="regAction" class="select mt8"><option value="get">get</option><option value="set">set</option><option value="del">del</option></select>
+            <input id="regPath" class="mono mt8" placeholder="HKCU\Software\Test">
+            <input id="regName" class="mono mt8" placeholder="value name">
+            <input id="regValue" class="mono mt8" placeholder="value (set only)">
+            <button class="btn sm mt8" id="regRun">Run</button>
+          </div>
+          <div class="panel pad stack">
+            <div class="micro">SERVICE CONTROL</div>
+            <select id="svcAction" class="select mt8"><option value="status">status</option><option value="start">start</option><option value="stop">stop</option><option value="restart">restart</option></select>
+            <input id="svcName" class="mono mt8" placeholder="Spooler">
+            <button class="btn sm mt8" id="svcRun">Run</button>
+          </div>
+          <div class="panel pad stack">
+            <div class="micro">NETWORK SCAN</div>
+            <input id="scanHost" class="mono mt8" placeholder="127.0.0.1">
+            <input id="scanPorts" class="mono mt8" placeholder="22,80,443,445">
+            <button class="btn sm mt8" id="scanRun">Scan</button>
+          </div>
+          <div class="panel pad stack">
+            <div class="micro">CONTENT GREP</div>
+            <input id="grepPattern" class="mono mt8" placeholder="password">
+            <input id="grepPath" class="mono mt8" placeholder="C:\Users (optional)">
+            <button class="btn sm mt8" id="grepRun">Search</button>
+          </div>
+          <div class="panel pad stack">
+            <div class="micro">FILE PREVIEW</div>
+            <input id="previewPath" class="mono mt8" placeholder="C:\path\file.txt">
+            <button class="btn sm mt8" id="previewRun">Preview</button>
+          </div>
         </div>
         <div class="panel pad mt16"><pre id="toolOut" class="out tall dim">Run a tool to see output.</pre></div>
       </section>
@@ -297,6 +336,15 @@
           <div class="row gap mt8"><button class="chip" data-bc="whoami">whoami</button><button class="chip" data-bc="hostname">hostname</button><button class="chip" data-bc="ipconfig">ipconfig</button><button class="chip" data-bc="systeminfo">systeminfo</button><button class="chip" data-bc="ping">ping</button></div>
           <pre id="bcOut" class="out mt16">Broadcast log.</pre>
         </div>
+      </section>
+
+      <!-- ACTIVITY -->
+      <section class="view" id="view-activity">
+        <div class="view-head">
+          <div><h1>Activity</h1><p class="sub">Live audit stream from the command server.</p></div>
+          <div class="head-right"><button class="btn" id="activityRefresh">Refresh</button><button class="btn" id="activityClear">Clear</button></div>
+        </div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>TIME</th><th>EVENT</th><th>DETAIL</th></tr></thead><tbody id="activityBody"></tbody></table></div></div>
       </section>
 
       <!-- BUILDER -->
@@ -352,7 +400,7 @@
     </div>
 
     <footer class="statusbar">
-      <div class="sb-left"><span class="mono" id="sbVersion">wta/2.5.0</span><span class="sb-sep"></span><span id="sbSessions">0 sessions</span><span class="sb-sep"></span><span id="sbCommands">0 commands</span><span class="sb-sep"></span><span id="sbPending" class="mono"></span></div>
+      <div class="sb-left"><span class="mono" id="sbVersion">wta/2.6.0</span><span class="sb-sep"></span><span id="sbSessions">0 sessions</span><span class="sb-sep"></span><span id="sbCommands">0 commands</span><span class="sb-sep"></span><span id="sbPending" class="mono"></span></div>
       <div class="sb-right"><span id="sbStream"><span class="dot"></span> stream idle</span><span class="sb-sep"></span><span id="sbLatency" class="mono">—</span><span class="sb-sep"></span><span class="mono">token ••••</span></div>
     </footer>
   </div>

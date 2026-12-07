@@ -79,8 +79,13 @@ persistent inspector.
 * **Tools** — services, scheduled tasks, local users, TCP connections, environment
   variables and recursive file search.
 * **Broadcast** — dispatch one command to every online victim.
+* **Activity** — live audit stream of check-ins, commands and results.
 * **Builder** — host/port/interval/jitter, transport, packaging, ready-to-run URL.
 * **Settings** — health and token rotation.
+
+Extra console features: live screen (2 s refresh), chunked download with a byte
+progress bar, registry editor, service control, port scan, content grep, file
+preview, Wi-Fi inventory and JSON session export.
 
 ## Command channel
 
@@ -117,10 +122,30 @@ Both transports carry the same newline-delimited JSON command channel:
   through Cloudflare's HTTPS edge.
 
 Supported `type`: `shell`, `cd`, `pwd`, `env`, `info`, `sysinfo`, `list`, `find`,
-`download`, `upload`, `mkdir`, `rm`, `mv`, `cp`, `hash`, `zip`, `unzip`, `fetch`,
-`screenshot`, `keylog`, `clipboard`, `ps`, `kill`, `services`, `tasks`, `users`,
-`netstat`, `persist`, `unpersist`, `update`, `selfdestruct`, `sleep`, `jitter`,
+`download` (chunked: `path<US>offset<US>length`), `upload`, `mkdir`, `rm`, `mv`,
+`cp`, `hash` (`path<US>ALGO`), `zip`, `unzip`, `fetch`, `preview`, `grep`,
+`screenshot`, `keylog`, `clipboard`, `ps`, `kill`, `start`, `suspend`, `resume`,
+`services`, `svc`, `tasks`, `users`, `netstat`, `windows`, `autoruns`, `wifi`,
+`scan`, `reg`, `persist`, `unpersist`, `update`, `selfdestruct`, `sleep`, `jitter`,
 `ping`, `exit`.
+
+New in 2.4.0 / 2.6.0:
+
+* `reg` — `get|set|del`, path/name/value separated by `0x1F`; creates keys and
+  normalizes `HKCU\…` / `HKLM\…` paths.
+* `svc` — `status|start|stop|restart` on a service.
+* `windows` — visible windows with PID and title.
+* `start` — launch a process, with optional arguments.
+* `suspend` / `resume` — suspend or resume a PID via `NtSuspendProcess`.
+* `grep` — recursive `Select-String` under a path (depth 3).
+* `autoruns` — Run keys, Startup folder entries and automatic services.
+* `wifi` — saved WLAN profiles and keys via `netsh`.
+* `scan` — TCP connect scan over a port list.
+* `preview` — first 16 KB of a text file.
+* `download` chunks with `total`, `offset`, `length` and `eof` metadata; the panel
+  assembles chunks and shows a progress bar.
+* Every command is wrapped: a failure returns an error result instead of breaking
+  the channel.
 
 `list` returns a JSON array of `{name, isDir, size, modified}` entries. `clipboard`
 takes `get`, `clear`, or a base64-encoded string to set. `selfdestruct` removes
